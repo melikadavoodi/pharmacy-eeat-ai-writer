@@ -55,6 +55,19 @@ class Pharmacy_EEAT_Metabox {
                 <button type="button" class="button button-secondary pharmacy-quick-btn" id="btn-quick-features-product" data-post-id="<?php echo esc_attr($post->ID); ?>" style="width: 100%; margin-bottom: 8px; text-align: right;">
                     <span class="dashicons dashicons-editor-ul" style="vertical-align: middle;"></span> تولید و درج در باکس معرفی ویژگی‌های محصول
                 </button>
+
+                <div style="margin-bottom: 10px; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 6px; padding: 8px;">
+                    <button type="button" class="button button-secondary pharmacy-quick-btn" id="btn-quick-copy-prompt" data-post-id="<?php echo esc_attr($post->ID); ?>" style="width: 100%; text-align: center; border-color: #0284c7; color: #0369a1; margin-bottom: 6px;">
+                        <span class="dashicons dashicons-clipboard" style="vertical-align: middle;"></span> کپی پرامپت کامل (بدون API)
+                    </button>
+                    <div id="pharmacy-quick-manual-box" style="display: none; margin-top: 6px;">
+                        <textarea id="pharmacy_quick_manual_output" rows="4" placeholder="خروجی ChatGPT یا Gemini را اینجا بچسبانید..." style="width: 100%; font-size: 11.5px; border-radius: 4px; margin-bottom: 6px;"></textarea>
+                        <button type="button" class="button button-primary" id="btn-quick-import-output" data-post-id="<?php echo esc_attr($post->ID); ?>" style="width: 100%; background: #0284c7; border-color: #0369a1;">
+                            تبدیل و درج در محصول و رنک‌مث
+                        </button>
+                    </div>
+                    <a href="#" id="toggle-quick-manual-box" style="display: block; text-align: center; font-size: 11px; color: #0369a1; text-decoration: none;">یا درج دستی خروجی کپی‌شده ▾</a>
+                </div>
             <?php endif; ?>
 
             <p style="font-size: 12.5px; color: #555; margin-bottom: 6px;">ابزارهای سئو و اعتبارسنجی:</p>

@@ -84,6 +84,65 @@ class Pharmacy_EEAT_AI_Service {
         }
     }
 
+    public static function build_full_prompt_for_manual($params) {
+        $content_type           = isset($params['content_type']) ? sanitize_text_field($params['content_type']) : 'blog_post';
+        $mode                   = isset($params['mode']) ? sanitize_text_field($params['mode']) : 'topic';
+        $topic                  = isset($params['topic']) ? sanitize_text_field($params['topic']) : '';
+        $source_text            = isset($params['source_text']) ? sanitize_textarea_field($params['source_text']) : '';
+        $focus_keyword          = isset($params['focus_keyword']) ? sanitize_text_field($params['focus_keyword']) : '';
+        $secondary_keywords     = isset($params['secondary_keywords']) ? sanitize_textarea_field($params['secondary_keywords']) : '';
+        $commercial_keywords    = isset($params['commercial_keywords']) ? sanitize_textarea_field($params['commercial_keywords']) : '';
+        $informational_keywords = isset($params['informational_keywords']) ? sanitize_textarea_field($params['informational_keywords']) : '';
+        $word_count             = isset($params['word_count']) ? intval($params['word_count']) : 1200;
+        $raw_tone               = isset($params['tone']) ? $params['tone'] : 'medical_consultant';
+        $tone                   = is_array($raw_tone) ? array_map('sanitize_text_field', $raw_tone) : sanitize_text_field($raw_tone);
+        $brand_pov              = isset($params['brand_pov']) ? sanitize_text_field($params['brand_pov']) : 'first_plural';
+        $reading_level          = isset($params['reading_level']) ? sanitize_text_field($params['reading_level']) : 'general';
+        $seo_strategy           = isset($params['seo_strategy']) ? sanitize_text_field($params['seo_strategy']) : 'geo_ai_search';
+        $brand_image_strategy   = isset($params['brand_image_strategy']) ? sanitize_text_field($params['brand_image_strategy']) : 'beyond_product_holistic';
+        $ground_truth           = isset($params['ground_truth']) ? sanitize_textarea_field($params['ground_truth']) : '';
+        $target_audience        = isset($params['target_audience']) ? sanitize_text_field($params['target_audience']) : 'general';
+
+        $reviewer_name  = get_option('pharmacy_ai_reviewer_name', 'دکتر داروساز');
+        $reviewer_code  = get_option('pharmacy_ai_reviewer_code', '۱۲۳۴۵');
+        $disclaimer_txt = get_option('pharmacy_ai_disclaimer', 'اطلاعات ارائه‌شده در این مقاله صرفاً جنبه آموزشی و اطلاع‌رسانی دارد و نباید جایگزین توصیه، تشخیص یا درمان پزشک متخصص و داروساز شود.');
+
+        $fetched_sources_text = ($mode === 'translate' && !empty($source_text)) ? $source_text : '';
+
+        $system_instruction = self::build_system_prompt($content_type, $tone, $brand_pov, $reading_level, $seo_strategy, $brand_image_strategy, $ground_truth, '', $reviewer_name, $reviewer_code, $disclaimer_txt, $secondary_keywords, $commercial_keywords, $informational_keywords);
+        $user_prompt        = self::build_user_prompt($content_type, $mode, $topic, $focus_keyword, $secondary_keywords, $word_count, $target_audience, $tone, $seo_strategy, $brand_image_strategy, $ground_truth, '', $fetched_sources_text, array(), $commercial_keywords, $informational_keywords);
+
+        return $system_instruction . "\n\n====================\nدستورالعمل اجرا:\n" . $user_prompt;
+    }
+
+    public static function parse_manual_output($raw_text, $fallback_title = '') {
+        $parsed = self::parse_json_result($raw_text);
+        if (!is_wp_error($parsed) && is_array($parsed) && !empty($parsed['content'])) {
+            return $parsed;
+        }
+
+        // If user pasted plain HTML or plain text from ChatGPT/Gemini instead of JSON, accept it gracefully
+        $trimmed = trim((string) $raw_text);
+        if (empty($trimmed)) {
+            return new WP_Error('empty_result', 'متنی برای تبدیل وارد نشده است.');
+        }
+
+        $html_content = $trimmed;
+        if (strpos($trimmed, '<') === false) {
+            $html_content = wpautop(esc_html($trimmed));
+        }
+
+        return array(
+            'title'                   => $fallback_title,
+            'rank_math_title'         => $fallback_title,
+            'rank_math_description'   => mb_substr(wp_strip_all_tags($html_content), 0, 155),
+            'rank_math_focus_keyword' => $fallback_title,
+            'short_description'       => wpautop(mb_substr(wp_strip_all_tags($html_content), 0, 320)),
+            'excerpt'                 => mb_substr(wp_strip_all_tags($html_content), 0, 200),
+            'content'                 => $html_content,
+        );
+    }
+
     public static function chat_message($messages) {
         $api_provider = get_option('pharmacy_ai_provider', 'openrouter');
         $api_key      = get_option('pharmacy_ai_api_key', '');
@@ -656,7 +715,17 @@ class Pharmacy_EEAT_AI_Service {
         return $msg;
     }
 
+    private static function normalize_gemini_model($model) {
+        $clean = preg_replace('#^google/#', '', trim((string) $model));
+        $clean = preg_replace('#:free$#', '', $clean);
+        if (empty($clean) || stripos($clean, 'gemini') === false) {
+            return 'gemini-2.5-flash';
+        }
+        return $clean;
+    }
+
     private static function call_gemini($api_key, $model, $system_instruction, $user_prompt, $proxy_base = '', $product_image_b64 = '', $temperature = 0.7, $max_tokens = 4000) {
+        $model = self::normalize_gemini_model($model);
         $base = !empty($proxy_base) ? rtrim($proxy_base, '/') : 'https://generativelanguage.googleapis.com';
         $endpoint = "{$base}/v1beta/models/{$model}:generateContent?key={$api_key}";
 
@@ -729,6 +798,7 @@ class Pharmacy_EEAT_AI_Service {
     }
 
     private static function call_gemini_chat($api_key, $model, $system_prompt, $messages, $proxy_base = '') {
+        $model = self::normalize_gemini_model($model);
         $base = !empty($proxy_base) ? rtrim($proxy_base, '/') : 'https://generativelanguage.googleapis.com';
         $endpoint = "{$base}/v1beta/models/{$model}:generateContent?key={$api_key}";
 

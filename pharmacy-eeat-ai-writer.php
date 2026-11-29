@@ -3,7 +3,7 @@
  * Plugin Name: دستیار هوشمند محتوای داروخانه و سئو (Pharmacy Content AI Pro)
  * Plugin URI: https://drdarabipharmacy.com
  * Description: سیستم پیشرفته تولید محتوای مقالات بلاگ، محصولات ووکامرس و دسته‌بندی‌ها با متدولوژی‌های GEO (هوش مصنوعی گوگل)، CRO، کپی‌رایتینگ AIDA/PAS، استانداردهای بالینی E-E-A-T، ماتریس ۶ گانه تصویر برند فیلیپ کاتلر، تمایز فراتر از محصول و مراجع کلیک‌خور PubMed/Mayo Clinic.
- * Version: 4.3.0
+ * Version: 4.4.0
  * Author: تیم سئو و هوش مصنوعی دارابی
  * Author URI: https://drdarabipharmacy.com
  * Text Domain: pharmacy-eeat-ai
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('PHARMACY_EEAT_VERSION', '4.3.0');
+define('PHARMACY_EEAT_VERSION', '4.4.0');
 define('PHARMACY_EEAT_PATH', plugin_dir_path(__FILE__));
 define('PHARMACY_EEAT_URL', plugin_dir_url(__FILE__));
 
@@ -51,6 +51,8 @@ class Pharmacy_EEAT_Plugin {
         add_action('wp_ajax_pharmacy_ai_chat', array($this, 'ajax_chat'));
         add_action('wp_ajax_pharmacy_ai_product_quick_action', array($this, 'ajax_product_quick_action'));
         add_action('wp_ajax_pharmacy_ai_health_check', array($this, 'ajax_health_check'));
+        add_action('wp_ajax_pharmacy_ai_build_prompt', array($this, 'ajax_build_prompt'));
+        add_action('wp_ajax_pharmacy_ai_import_output', array($this, 'ajax_import_output'));
 
         // Network resilience & cURL optimization for Iranian hosting & OpenRouter
         add_action('http_api_curl', array($this, 'optimize_curl_handle'), 10, 3);
@@ -537,6 +539,92 @@ class Pharmacy_EEAT_Plugin {
             curl_setopt($handle, CURLOPT_SSL_VERIFYPEER, false);
             curl_setopt($handle, CURLOPT_SSL_VERIFYHOST, 0);
         }
+    }
+
+    public function ajax_build_prompt() {
+        check_ajax_referer('pharmacy_ai_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error('دسترسی مجاز نیست.');
+        }
+
+        $post_id = intval($_POST['post_id'] ?? 0);
+        $topic   = sanitize_text_field($_POST['topic'] ?? '');
+        $focus   = sanitize_text_field($_POST['focus_keyword'] ?? '');
+
+        if ($post_id > 0 && empty($topic)) {
+            $post = get_post($post_id);
+            if ($post) {
+                $topic = $post->post_title;
+                if (empty($focus)) {
+                    $focus = get_post_meta($post_id, 'rank_math_focus_keyword', true) ?: $post->post_title;
+                }
+            }
+        }
+
+        $raw_tone = $_POST['tone'] ?? 'medical_consultant';
+        $tone = is_array($raw_tone) ? array_map('sanitize_text_field', $raw_tone) : sanitize_text_field($raw_tone);
+
+        $params = array(
+            'content_type'           => sanitize_text_field($_POST['content_type'] ?? ($post_id > 0 ? 'product' : 'blog_post')),
+            'mode'                   => sanitize_text_field($_POST['mode'] ?? 'topic'),
+            'topic'                  => $topic,
+            'source_text'            => sanitize_textarea_field($_POST['source_text'] ?? ''),
+            'focus_keyword'          => $focus,
+            'secondary_keywords'     => sanitize_textarea_field($_POST['secondary_keywords'] ?? ''),
+            'commercial_keywords'    => sanitize_textarea_field($_POST['commercial_keywords'] ?? ''),
+            'informational_keywords' => sanitize_textarea_field($_POST['informational_keywords'] ?? ''),
+            'word_count'             => intval($_POST['word_count'] ?? 1200),
+            'tone'                   => $tone,
+            'brand_pov'              => sanitize_text_field($_POST['brand_pov'] ?? 'first_plural'),
+            'reading_level'          => sanitize_text_field($_POST['reading_level'] ?? 'general'),
+            'seo_strategy'           => sanitize_text_field($_POST['seo_strategy'] ?? ($post_id > 0 ? 'cro_conversion' : 'geo_ai_search')),
+            'brand_image_strategy'   => sanitize_text_field($_POST['brand_image_strategy'] ?? 'beyond_product_holistic'),
+            'ground_truth'           => sanitize_textarea_field($_POST['ground_truth'] ?? ''),
+            'target_audience'        => sanitize_text_field($_POST['target_audience'] ?? 'general'),
+        );
+
+        $prompt = Pharmacy_EEAT_AI_Service::build_full_prompt_for_manual($params);
+        wp_send_json_success(array('prompt' => $prompt));
+    }
+
+    public function ajax_import_output() {
+        check_ajax_referer('pharmacy_ai_nonce', 'nonce');
+        if (!current_user_can('edit_posts')) {
+            wp_send_json_error('دسترسی مجاز نیست.');
+        }
+
+        $raw_output = isset($_POST['raw_output']) ? wp_unslash($_POST['raw_output']) : '';
+        $post_id    = intval($_POST['post_id'] ?? 0);
+        $fallback   = sanitize_text_field($_POST['fallback_title'] ?? '');
+        if ($post_id > 0 && empty($fallback)) {
+            $post = get_post($post_id);
+            if ($post) {
+                $fallback = $post->post_title;
+            }
+        }
+
+        $result = Pharmacy_EEAT_AI_Service::parse_manual_output($raw_output, $fallback);
+        if (is_wp_error($result)) {
+            wp_send_json_error($result->get_error_message());
+        }
+
+        if ($post_id > 0 && current_user_can('edit_post', $post_id)) {
+            if (!empty($result['rank_math_title'])) {
+                update_post_meta($post_id, 'rank_math_title', sanitize_text_field($result['rank_math_title']));
+            }
+            if (!empty($result['rank_math_description'])) {
+                update_post_meta($post_id, 'rank_math_description', sanitize_text_field($result['rank_math_description']));
+            }
+            if (!empty($result['rank_math_focus_keyword'])) {
+                update_post_meta($post_id, 'rank_math_focus_keyword', sanitize_text_field($result['rank_math_focus_keyword']));
+            }
+            if (!empty($result['schema_json'])) {
+                $schema_json = is_array($result['schema_json']) ? wp_json_encode($result['schema_json'], JSON_UNESCAPED_UNICODE) : $result['schema_json'];
+                update_post_meta($post_id, '_pharmacy_ai_json_ld', $schema_json);
+            }
+        }
+
+        wp_send_json_success($result);
     }
 }
 

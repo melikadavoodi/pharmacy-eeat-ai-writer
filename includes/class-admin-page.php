@@ -386,11 +386,26 @@ class Pharmacy_EEAT_Admin_Page {
                                 </div>
                             </div>
 
-                            <div class="pharmacy-action-bar">
+                            <div class="pharmacy-action-bar" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
                                 <button type="submit" id="pharmacy-btn-generate" class="button button-primary button-hero">
                                     <span class="dashicons dashicons-superhero"></span> تولید محتوای هوشمند مطابق GEO و E-E-A-T
                                 </button>
+                                <button type="button" id="btn-copy-prompt-no-api" class="button button-secondary button-hero" style="border-color: #0284c7; color: #0369a1;">
+                                    <span class="dashicons dashicons-clipboard"></span> کپی پرامپت آماده (بدون نیاز به API)
+                                </button>
                                 <span class="spinner" id="pharmacy-spinner"></span>
+                            </div>
+
+                            <!-- No-API Manual Prompt & Import Panel -->
+                            <div id="pharmacy-no-api-panel" style="display: none; margin-top: 16px; background: #f0f9ff; border: 1px solid #bae6fd; border-right: 4px solid #0284c7; border-radius: 8px; padding: 14px;">
+                                <h3 style="margin: 0 0 8px 0; color: #0369a1; font-size: 14px;">✨ روش بدون نیاز به API (با ChatGPT، Gemini یا Claude مرورگر)</h3>
+                                <p style="margin: 0 0 8px 0; font-size: 12.5px; color: #334155;">۱. پرامپت زیر کپی شد؛ آن را در چت هوش مصنوعی دلخواهتان ارسال کنید و پاسخ را کپی بگیرید:</p>
+                                <textarea id="pharmacy-manual-prompt-text" rows="4" class="large-text" readonly style="font-size: 11.5px; background: #fff; margin-bottom: 10px;"></textarea>
+                                <p style="margin: 0 0 6px 0; font-size: 12.5px; color: #334155;">۲. خروجی دریافت‌شده (JSON یا متن) را اینجا بچسبانید تا خودکار در بخش‌های محصول، رنک‌مث و اسکیما چیده شود:</p>
+                                <textarea id="pharmacy-manual-output-text" rows="5" class="large-text" placeholder="پاسخ کپی‌شده از ChatGPT یا Gemini را اینجا Paste کنید..." style="font-size: 12px; background: #fff; margin-bottom: 8px;"></textarea>
+                                <button type="button" id="btn-import-raw-output" class="button button-primary" style="background: #0284c7; border-color: #0369a1;">
+                                    <span class="dashicons dashicons-download" style="vertical-align: middle;"></span> تبدیل و نمایش در پیش‌نمایش و فرم ذخیره
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -734,7 +749,28 @@ class Pharmacy_EEAT_Admin_Page {
                             <th scope="row"><label for="pharmacy_ai_api_proxy">آدرس پروکسی معکوس / ورکر کلادفلر (اختیاری):</label></th>
                             <td>
                                 <input type="url" name="pharmacy_ai_api_proxy" id="pharmacy_ai_api_proxy" value="<?php echo esc_attr($api_proxy); ?>" class="large-text" dir="ltr" placeholder="https://your-proxy.workers.dev">
-                                <p class="description">اختیاری: اگر اینترنت هاست نت‌افراز با اختلالات مقطعی (مانند خطای cURL 56 یا قطع ارتباط توسط شبکه) روبرو شود، می‌توانید آدرس ورکر کلادفلر خود را اینجا وارد کنید تا تمام درخواست‌های اوپن‌روتر یا جمینای بدون فیلترینگ و با نهایت سرعت عبور کنند.</p>
+                                <p class="description">اختیاری: اگر اینترنت هاست نت‌افراز با اختلالات مقطعی یا تحریم گوگل جمینای روبرو شود، می‌توانید آدرس ورکر کلادفلر خود را اینجا وارد کنید تا تمام درخواست‌های جمینای یا اوپن‌روتر بدون تحریم و با نهایت سرعت عبور کنند.</p>
+                                <details style="margin-top: 8px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 8px 12px;">
+                                    <summary style="cursor: pointer; font-weight: bold; color: #0369a1; font-size: 12.5px;">📋 مشاهده کد آماده ورکر کلادفلر (پشتیبانی هم‌زمان از جمینای و اوپن‌روتر)</summary>
+                                    <p style="font-size: 12px; margin: 8px 0 6px 0;">در سایت <code>workers.cloudflare.com</code> یک Worker رایگان بسازید، کد زیر را جایگزین آن کنید و آدرسش را در فیلد بالا بگذارید:</p>
+                                    <pre dir="ltr" style="background: #0f172a; color: #e2e8f0; padding: 10px; border-radius: 6px; font-size: 11.5px; overflow-x: auto; margin: 0;">export default {
+  async fetch(request) {
+    const url = new URL(request.url);
+    const isGemini = url.pathname.includes('/v1beta/');
+    const targetBase = isGemini
+      ? 'https://generativelanguage.googleapis.com'
+      : 'https://openrouter.ai/api/v1';
+    const targetUrl = targetBase + url.pathname + url.search;
+    const headers = new Headers(request.headers);
+    headers.delete('host');
+    return fetch(targetUrl, {
+      method: request.method,
+      headers,
+      body: request.method !== 'GET' ? request.body : undefined,
+    });
+  }
+};</pre>
+                                </details>
                             </td>
                         </tr>
                     </table>

@@ -433,6 +433,44 @@ jQuery(document).ready(function ($) {
         });
     });
 
+    // Shared helper: inject generated/imported product data into WordPress editors & Rank Math
+    function applyProductResultToEditor(d) {
+        if (d.content) {
+            if (typeof tinyMCE !== 'undefined' && tinyMCE.get('content') && !tinyMCE.get('content').isHidden()) {
+                tinyMCE.get('content').setContent(d.content);
+            }
+            if ($('#content').length) {
+                $('#content').val(d.content).trigger('change');
+            }
+        }
+
+        if (d.short_description) {
+            if (typeof tinyMCE !== 'undefined' && tinyMCE.get('excerpt') && !tinyMCE.get('excerpt').isHidden()) {
+                tinyMCE.get('excerpt').setContent(d.short_description);
+            }
+            if ($('#excerpt').length) {
+                $('#excerpt').val(d.short_description).trigger('change');
+            }
+        }
+
+        var rmDesc = d.rank_math_desc || d.rank_math_description || '';
+        var rmKey  = d.rank_math_keyword || d.rank_math_focus_keyword || '';
+
+        if (typeof wp !== 'undefined' && wp.data && wp.data.dispatch('rank-math')) {
+            try {
+                if (d.rank_math_title) wp.data.dispatch('rank-math').updateTitle(d.rank_math_title);
+                if (rmDesc) wp.data.dispatch('rank-math').updateDescription(rmDesc);
+                if (rmKey) wp.data.dispatch('rank-math').updateFocusKeywords(rmKey);
+            } catch (e) {
+                console.log('Rank Math dispatch:', e);
+            }
+        }
+
+        if (d.rank_math_title && $('#rank_math_title').length) $('#rank_math_title').val(d.rank_math_title).trigger('change');
+        if (rmDesc && $('#rank_math_description').length) $('#rank_math_description').val(rmDesc).trigger('change');
+        if (rmKey && $('#rank_math_focus_keyword').length) $('#rank_math_focus_keyword').val(rmKey).trigger('change');
+    }
+
     // Single Product Edit Screen Quick Actions
     function handleProductQuickAction(postId, actionType, btnSelector) {
         var $btn = $(btnSelector);
@@ -458,55 +496,7 @@ jQuery(document).ready(function ($) {
                 if (res.success && res.data) {
                     var d = res.data;
                     $status.text(d.message || 'انجام شد! صفحه را ذخیره/بروزرسانی کنید.').css('color', '#166534');
-
-                    // Update TinyMCE Main Content (both Visual and HTML mode)
-                    if (d.content) {
-                        if (typeof tinyMCE !== 'undefined' && tinyMCE.get('content') && !tinyMCE.get('content').isHidden()) {
-                            tinyMCE.get('content').setContent(d.content);
-                        }
-                        if ($('#content').length) {
-                            $('#content').val(d.content).trigger('change');
-                        }
-                    }
-
-                    // Update WooCommerce Short Description / Excerpt (both Visual and HTML mode)
-                    if (d.short_description) {
-                        if (typeof tinyMCE !== 'undefined' && tinyMCE.get('excerpt') && !tinyMCE.get('excerpt').isHidden()) {
-                            tinyMCE.get('excerpt').setContent(d.short_description);
-                        }
-                        if ($('#excerpt').length) {
-                            $('#excerpt').val(d.short_description).trigger('change');
-                        }
-                    }
-
-                    // Real-Time Rank Math Redux Dispatch
-                    if (typeof wp !== 'undefined' && wp.data && wp.data.dispatch('rank-math')) {
-                        try {
-                            if (d.rank_math_title) {
-                                wp.data.dispatch('rank-math').updateTitle(d.rank_math_title);
-                            }
-                            if (d.rank_math_desc) {
-                                wp.data.dispatch('rank-math').updateDescription(d.rank_math_desc);
-                            }
-                            if (d.rank_math_keyword) {
-                                wp.data.dispatch('rank-math').updateFocusKeywords(d.rank_math_keyword);
-                            }
-                        } catch (e) {
-                            console.log('Rank Math dispatch:', e);
-                        }
-                    }
-
-                    // Fallback to legacy/hidden inputs if present
-                    if (d.rank_math_title && $('#rank_math_title').length) {
-                        $('#rank_math_title').val(d.rank_math_title).trigger('change');
-                    }
-                    if (d.rank_math_desc && $('#rank_math_description').length) {
-                        $('#rank_math_description').val(d.rank_math_desc).trigger('change');
-                    }
-                    if (d.rank_math_keyword && $('#rank_math_focus_keyword').length) {
-                        $('#rank_math_focus_keyword').val(d.rank_math_keyword).trigger('change');
-                    }
-
+                    applyProductResultToEditor(d);
                     alert('اطلاعات با موفقیت تولید و در باکس‌های محصول و اسنیپت رنک‌مث جایگذاری شد. اکنون روی دکمه آبی «به‌روزرسانی» کلیک کنید تا در دیتابیس ذخیره شود.');
                 } else {
                     $status.text('خطا: ' + (res.data || 'ناشناخته')).css('color', '#dc2626');
@@ -527,6 +517,139 @@ jQuery(document).ready(function ($) {
     });
     $('#btn-quick-features-product').on('click', function () {
         handleProductQuickAction($(this).data('post-id'), 'features', '#btn-quick-features-product');
+    });
+
+    // No-API Mode: Studio Copy Prompt & Import Output
+    $('#btn-copy-prompt-no-api').on('click', function () {
+        var mode = $('#pharmacy_mode').val();
+        var topic = $('#pharmacy_topic').val();
+        if (mode === 'topic' && !topic.trim()) {
+            alert('لطفاً نام دارو، محصول یا موضوع را وارد کنید.');
+            $('#pharmacy_topic').focus();
+            return;
+        }
+        var $btn = $(this);
+        $btn.prop('disabled', true);
+        var selectedTones = [];
+        $('input[name="tone[]"]:checked').each(function () { selectedTones.push($(this).val()); });
+
+        $.post(pharmacyAiData.ajax_url, {
+            action: 'pharmacy_ai_build_prompt',
+            nonce: pharmacyAiData.nonce,
+            content_type: $('#pharmacy_content_type').val(),
+            mode: mode,
+            topic: topic,
+            source_text: $('#pharmacy_source_text').val(),
+            focus_keyword: $('#pharmacy_keyword').val(),
+            secondary_keywords: $('#pharmacy_secondary_keywords').val(),
+            commercial_keywords: $('#pharmacy_commercial_keywords').val(),
+            informational_keywords: $('#pharmacy_informational_keywords').val(),
+            word_count: $('#pharmacy_words').val(),
+            tone: selectedTones,
+            brand_pov: $('#pharmacy_brand_pov').val(),
+            reading_level: $('#pharmacy_reading_level').val(),
+            seo_strategy: $('#pharmacy_seo_strategy').val(),
+            brand_image_strategy: $('#pharmacy_brand_image_strategy').val(),
+            ground_truth: $('#pharmacy_ground_truth').val(),
+            target_audience: $('#pharmacy_audience').val()
+        }, function (res) {
+            $btn.prop('disabled', false);
+            if (res.success && res.data && res.data.prompt) {
+                $('#pharmacy-manual-prompt-text').val(res.data.prompt);
+                $('#pharmacy-no-api-panel').slideDown(250);
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(res.data.prompt);
+                }
+                alert('پرامپت کامل کپی شد! آن را در ChatGPT یا Gemini خودتان ارسال کنید و پاسخ را در کادر پایین بچسبانید.');
+            } else {
+                alert('خطا در ساخت پرامپت.');
+            }
+        });
+    });
+
+    $('#btn-import-raw-output').on('click', function () {
+        var raw = $('#pharmacy-manual-output-text').val();
+        if (!raw.trim()) {
+            alert('لطفاً ابتدا خروجی ChatGPT یا Gemini را در کادر بچسبانید.');
+            return;
+        }
+        var $btn = $(this);
+        $btn.prop('disabled', true);
+        $.post(pharmacyAiData.ajax_url, {
+            action: 'pharmacy_ai_import_output',
+            nonce: pharmacyAiData.nonce,
+            raw_output: raw,
+            fallback_title: $('#pharmacy_topic').val() || ''
+        }, function (res) {
+            $btn.prop('disabled', false);
+            if (res.success && res.data) {
+                renderContentResult(res.data);
+                saveAutoSave(res.data, $('#pharmacy_topic').val());
+            } else {
+                alert('خطا در تبدیل خروجی: ' + (res.data || 'نامشخص'));
+            }
+        });
+    });
+
+    // No-API Mode: Product Metabox Copy Prompt & Import Output
+    $('#toggle-quick-manual-box').on('click', function (e) {
+        e.preventDefault();
+        $('#pharmacy-quick-manual-box').slideToggle(200);
+    });
+
+    $('#btn-quick-copy-prompt').on('click', function () {
+        var postId = $(this).data('post-id');
+        var $status = $('#pharmacy-quick-status');
+        $status.show().text('در حال آماده کردن پرامپت...').css('color', '#0284c7');
+
+        $.post(pharmacyAiData.ajax_url, {
+            action: 'pharmacy_ai_build_prompt',
+            nonce: pharmacyAiData.nonce,
+            post_id: postId,
+            content_type: 'product',
+            topic: $('#title').val() || '',
+            secondary_keywords: $('#pharmacy_quick_secondary_keywords').val() || '',
+            commercial_keywords: $('#pharmacy_quick_commercial_keywords').val() || '',
+            informational_keywords: $('#pharmacy_quick_informational_keywords').val() || '',
+            word_count: 1200,
+            seo_strategy: 'cro_conversion'
+        }, function (res) {
+            if (res.success && res.data && res.data.prompt) {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(res.data.prompt);
+                }
+                $('#pharmacy-quick-manual-box').slideDown(200);
+                $status.text('پرامپت کپی شد! در ChatGPT/Gemini بزنید و خروجی را اینجا بچسبانید.').css('color', '#166534');
+            } else {
+                $status.text('خطا در ساخت پرامپت.').css('color', '#dc2626');
+            }
+        });
+    });
+
+    $('#btn-quick-import-output').on('click', function () {
+        var postId = $(this).data('post-id');
+        var raw = $('#pharmacy_quick_manual_output').val();
+        var $status = $('#pharmacy-quick-status');
+        if (!raw.trim()) {
+            alert('ابتدا خروجی کپی‌شده از ChatGPT یا Gemini را در کادر بچسبانید.');
+            return;
+        }
+        $status.show().text('در حال تبدیل و درج در محصول...').css('color', '#0284c7');
+        $.post(pharmacyAiData.ajax_url, {
+            action: 'pharmacy_ai_import_output',
+            nonce: pharmacyAiData.nonce,
+            post_id: postId,
+            raw_output: raw,
+            fallback_title: $('#title').val() || ''
+        }, function (res) {
+            if (res.success && res.data) {
+                applyProductResultToEditor(res.data);
+                $status.text('خروجی با موفقیت در توضیحات، ویژگی‌ها و رنک‌مث جایگذاری شد!').css('color', '#166534');
+                alert('خروجی با موفقیت در محصول و رنک‌مث جایگذاری شد؛ دکمه «به‌روزرسانی» را بزنید.');
+            } else {
+                $status.text('خطا: ' + (res.data || 'نامشخص')).css('color', '#dc2626');
+            }
+        });
     });
 
     // ChatBot Logic (PharmaBot)
