@@ -331,6 +331,30 @@ class Pharmacy_EEAT_Admin_Page {
                                 </div>
                             </div>
 
+                            <!-- Commercial & Informational Keywords Boxes (v4.3.0 Search Intent Coverage) -->
+                            <div class="pharmacy-row" style="margin-top: 10px; margin-bottom: 16px;">
+                                <div class="pharmacy-col" style="flex: 1 1 48%;">
+                                    <div class="pharmacy-field" style="background: #f0fdf4; border: 1px solid #bbf7d0; border-right: 4px solid #16a34a; border-radius: 8px; padding: 10px 14px; height: 100%; box-sizing: border-box;">
+                                        <label for="pharmacy_commercial_keywords" style="display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 6px; color: #166534;">
+                                            <span><span class="dashicons dashicons-cart" style="vertical-align: middle; color: #16a34a;"></span> کلمات کلیدی تجاری (Commercial Keywords):</span>
+                                            <span style="font-weight: normal; font-size: 11px; color: #15803d;">نیت خرید و تبدیل (CRO)</span>
+                                        </label>
+                                        <textarea id="pharmacy_commercial_keywords" name="commercial_keywords" rows="3" class="large-text" placeholder="مثال: قیمت کپسول اگزوتین درمکس، خرید اگزوتین درمکس، کپسول اگزوتین ۳۰ عددی، قیمت قرص اگزوتین" style="width: 100%; border-radius: 6px; font-size: 12.5px;"></textarea>
+                                        <p class="description" style="margin-top: 4px; font-size: 11.5px; color: #15803d;">🛒 برای پاسخ واقعی به دغدغه‌های خریدار (قیمت، موجودی، تعداد در بسته، اصالت و شرایط خرید) بدون تکرار ماشینی.</p>
+                                    </div>
+                                </div>
+                                <div class="pharmacy-col" style="flex: 1 1 48%;">
+                                    <div class="pharmacy-field" style="background: #eff6ff; border: 1px solid #bfdbfe; border-right: 4px solid #2563eb; border-radius: 8px; padding: 10px 14px; height: 100%; box-sizing: border-box;">
+                                        <label for="pharmacy_informational_keywords" style="display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 6px; color: #1e40af;">
+                                            <span><span class="dashicons dashicons-book-alt" style="vertical-align: middle; color: #2563eb;"></span> کلمات کلیدی اطلاعاتی (Informational Keywords):</span>
+                                            <span style="font-weight: normal; font-size: 11px; color: #1d4ed8;">نیت آموزشی و تصمیم‌گیری</span>
+                                        </label>
+                                        <textarea id="pharmacy_informational_keywords" name="informational_keywords" rows="3" class="large-text" placeholder="مثال: اگزوتین درمکس برای چیست، خواص، نحوه مصرف، عوارض، برای خشکی پوست، مدت زمان مصرف، ترکیبات" style="width: 100%; border-radius: 6px; font-size: 12.5px;"></textarea>
+                                        <p class="description" style="margin-top: 4px; font-size: 11.5px; color: #1d4ed8;">📚 برای پوشش کامل نیازهای اطلاعاتی (کاربرد اصلی، طریقه و دوره مصرف، عوارض و ترکیبات) با پاسخ واقعی به نیت جستجو.</p>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- AI Engine & Model Comparative Selector (v4.0.0) -->
                             <div class="pharmacy-row" style="background: #faf5ff; padding: 12px 14px; border-radius: 8px; border: 1px solid #e9d5ff; margin-bottom: 16px;">
                                 <div class="pharmacy-col" style="flex: 1 1 100%;">
