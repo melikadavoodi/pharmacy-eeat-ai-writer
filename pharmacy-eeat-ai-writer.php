@@ -3,7 +3,7 @@
  * Plugin Name: دستیار هوشمند محتوای داروخانه و سئو (Pharmacy Content AI Pro)
  * Plugin URI: https://drdarabipharmacy.com
  * Description: سیستم پیشرفته تولید محتوای مقالات بلاگ، محصولات ووکامرس و دسته‌بندی‌ها با متدولوژی‌های GEO (هوش مصنوعی گوگل)، CRO، کپی‌رایتینگ AIDA/PAS، استانداردهای بالینی E-E-A-T، ماتریس ۶ گانه تصویر برند فیلیپ کاتلر، تمایز فراتر از محصول و مراجع کلیک‌خور PubMed/Mayo Clinic.
- * Version: 4.4.1
+ * Version: 4.4.2
  * Author: تیم سئو و هوش مصنوعی دارابی
  * Author URI: https://drdarabipharmacy.com
  * Text Domain: pharmacy-eeat-ai
@@ -17,7 +17,7 @@ if (!defined('ABSPATH')) {
     exit;
 }
 
-define('PHARMACY_EEAT_VERSION', '4.4.1');
+define('PHARMACY_EEAT_VERSION', '4.4.2');
 define('PHARMACY_EEAT_PATH', plugin_dir_path(__FILE__));
 define('PHARMACY_EEAT_URL', plugin_dir_url(__FILE__));
 
@@ -228,6 +228,7 @@ class Pharmacy_EEAT_Plugin {
             'secondary_keywords'     => sanitize_textarea_field($_POST['secondary_keywords'] ?? ''),
             'commercial_keywords'    => sanitize_textarea_field($_POST['commercial_keywords'] ?? ''),
             'informational_keywords' => sanitize_textarea_field($_POST['informational_keywords'] ?? ''),
+            'focus_pillars'          => sanitize_textarea_field($_POST['focus_pillars'] ?? ''),
             'word_count'      => intval($_POST['word_count'] ?? 1500),
             'tone'            => $tone,
             'brand_pov'            => sanitize_text_field($_POST['brand_pov'] ?? 'first_plural'),
@@ -389,6 +390,7 @@ class Pharmacy_EEAT_Plugin {
         $secondary_keywords     = sanitize_text_field($_POST['secondary_keywords'] ?? '');
         $commercial_keywords    = sanitize_textarea_field($_POST['commercial_keywords'] ?? '');
         $informational_keywords = sanitize_textarea_field($_POST['informational_keywords'] ?? '');
+        $focus_pillars          = sanitize_textarea_field($_POST['focus_pillars'] ?? '');
 
         $params = array(
             'content_type'           => 'product',
@@ -398,6 +400,7 @@ class Pharmacy_EEAT_Plugin {
             'secondary_keywords'     => $secondary_keywords,
             'commercial_keywords'    => $commercial_keywords,
             'informational_keywords' => $informational_keywords,
+            'focus_pillars'          => $focus_pillars,
             'word_count'      => 1200,
             'tone'            => 'commercial_buyer',
             'seo_strategy'    => 'cro_conversion',
@@ -573,6 +576,7 @@ class Pharmacy_EEAT_Plugin {
             'secondary_keywords'     => sanitize_textarea_field($_POST['secondary_keywords'] ?? ''),
             'commercial_keywords'    => sanitize_textarea_field($_POST['commercial_keywords'] ?? ''),
             'informational_keywords' => sanitize_textarea_field($_POST['informational_keywords'] ?? ''),
+            'focus_pillars'          => sanitize_textarea_field($_POST['focus_pillars'] ?? ''),
             'word_count'             => intval($_POST['word_count'] ?? 1200),
             'tone'                   => $tone,
             'brand_pov'              => sanitize_text_field($_POST['brand_pov'] ?? 'first_plural'),

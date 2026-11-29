@@ -489,7 +489,8 @@ jQuery(document).ready(function ($) {
                 action_type: actionType,
                 secondary_keywords: $('#pharmacy_quick_secondary_keywords').val() || '',
                 commercial_keywords: $('#pharmacy_quick_commercial_keywords').val() || '',
-                informational_keywords: $('#pharmacy_quick_informational_keywords').val() || ''
+                informational_keywords: $('#pharmacy_quick_informational_keywords').val() || '',
+                focus_pillars: $('#pharmacy_quick_focus_pillars').val() || ''
             },
             success: function (res) {
                 $btn.prop('disabled', false).text(originalText);
@@ -544,6 +545,7 @@ jQuery(document).ready(function ($) {
             secondary_keywords: $('#pharmacy_secondary_keywords').val(),
             commercial_keywords: $('#pharmacy_commercial_keywords').val(),
             informational_keywords: $('#pharmacy_informational_keywords').val(),
+            focus_pillars: $('#pharmacy_focus_pillars').val(),
             word_count: $('#pharmacy_words').val(),
             tone: selectedTones,
             brand_pov: $('#pharmacy_brand_pov').val(),
@@ -611,6 +613,7 @@ jQuery(document).ready(function ($) {
             secondary_keywords: $('#pharmacy_quick_secondary_keywords').val() || '',
             commercial_keywords: $('#pharmacy_quick_commercial_keywords').val() || '',
             informational_keywords: $('#pharmacy_quick_informational_keywords').val() || '',
+            focus_pillars: $('#pharmacy_quick_focus_pillars').val() || '',
             word_count: 1200,
             seo_strategy: 'cro_conversion'
         }, function (res) {
@@ -1003,13 +1006,14 @@ jQuery(document).ready(function ($) {
                 secondary_keywords: $('#pharmacy_secondary_keywords').val() || '',
                 commercial_keywords: $('#pharmacy_commercial_keywords').val() || '',
                 informational_keywords: $('#pharmacy_informational_keywords').val() || '',
+                focus_pillars: $('#pharmacy_focus_pillars').val() || '',
                 source_text: $('#pharmacy_source_text').val() || ''
             };
             localStorage.setItem('pharmacy_ai_input_draft', JSON.stringify(draft));
         } catch (e) {}
     }
 
-    $('#pharmacy_topic, #pharmacy_ground_truth, #pharmacy_keyword, #pharmacy_secondary_keywords, #pharmacy_commercial_keywords, #pharmacy_informational_keywords, #pharmacy_source_text').on('input change', function () {
+    $('#pharmacy_topic, #pharmacy_ground_truth, #pharmacy_keyword, #pharmacy_secondary_keywords, #pharmacy_commercial_keywords, #pharmacy_informational_keywords, #pharmacy_focus_pillars, #pharmacy_source_text').on('input change', function () {
         clearTimeout(inputDraftTimeout);
         inputDraftTimeout = setTimeout(saveInputDraft, 500);
     });
@@ -1038,6 +1042,9 @@ jQuery(document).ready(function ($) {
                     }
                     if (!$('#pharmacy_informational_keywords').val() && draft.informational_keywords) {
                         $('#pharmacy_informational_keywords').val(draft.informational_keywords);
+                    }
+                    if (!$('#pharmacy_focus_pillars').val() && draft.focus_pillars) {
+                        $('#pharmacy_focus_pillars').val(draft.focus_pillars);
                     }
                     if (!$('#pharmacy_source_text').val() && draft.source_text) {
                         $('#pharmacy_source_text').val(draft.source_text);
@@ -1091,6 +1098,7 @@ jQuery(document).ready(function ($) {
         $('#pharmacy_secondary_keywords').val('');
         $('#pharmacy_commercial_keywords').val('');
         $('#pharmacy_informational_keywords').val('');
+        $('#pharmacy_focus_pillars').val('');
         $('#pharmacy_ground_truth').val('');
         $('#pharmacy_source_text').val('');
         $('#pharmacy-urls-repeater .url-input-row:not(:first)').remove();

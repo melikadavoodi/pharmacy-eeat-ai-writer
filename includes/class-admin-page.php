@@ -355,6 +355,20 @@ class Pharmacy_EEAT_Admin_Page {
                                 </div>
                             </div>
 
+                            <!-- Content Focus Pillars Box (v4.4.2) -->
+                            <div class="pharmacy-row" style="margin-bottom: 16px;">
+                                <div class="pharmacy-col" style="flex: 1 1 100%;">
+                                    <div class="pharmacy-field" style="background: #fffbeb; border: 1px solid #fde68a; border-right: 4px solid #d97706; border-radius: 8px; padding: 12px 14px;">
+                                        <label for="pharmacy_focus_pillars" style="display: flex; justify-content: space-between; align-items: center; font-weight: bold; margin-bottom: 6px; color: #92400e;">
+                                            <span><span class="dashicons dashicons-pressthis" style="vertical-align: middle; color: #d97706;"></span> محورهای اختصاصی تمرکز محتوا برای این محصول (اختیاری - هدفمندسازی محتوا):</span>
+                                            <span style="font-weight: normal; font-size: 11px; color: #b45309;">تعیین دقیق زاویه دید و اولویت بخش‌ها</span>
+                                        </label>
+                                        <textarea id="pharmacy_focus_pillars" name="focus_pillars" rows="4" class="large-text" placeholder="مثال: برای این محصول روی این چهار محور تمرکز کن:&#10;۱. تقویت مو: نقش ترکیباتی مانند بیوتین، زینک و ال‌سیستئین در حمایت تغذیه‌ای از مو.&#10;۲. سلامت پوست: بررسی نقش ویتامین‌ها، کلاژن دریایی، لوتئین و هیالورونیک اسید.&#10;۳. استحکام ناخن: نقش ویتامین‌ها و مواد معدنی در حفظ سلامت ناخن.&#10;۴. راهنمای خرید: معرفی ترکیبات، تعداد کپسول، روش مصرف و اصالت محصول." style="width: 100%; border-radius: 6px; font-size: 12.5px;"></textarea>
+                                        <p class="description" style="margin-top: 4px; font-size: 11.5px; color: #92400e;">🎯 هر محوری که اینجا بنویسید، به عنوان ستون‌های اصلی و اولویت اول نگارش در توضیحات محصول و پرامپت لحاظ می‌شود.</p>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- AI Engine & Model Comparative Selector (v4.0.0) -->
                             <div class="pharmacy-row" style="background: #faf5ff; padding: 12px 14px; border-radius: 8px; border: 1px solid #e9d5ff; margin-bottom: 16px;">
                                 <div class="pharmacy-col" style="flex: 1 1 100%;">

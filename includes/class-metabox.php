@@ -44,6 +44,11 @@ class Pharmacy_EEAT_Metabox {
                     <textarea id="pharmacy_quick_informational_keywords" rows="2" placeholder="مثال: برای چیست، نحوه مصرف، عوارض، مدت مصرف..." style="width: 100%; font-size: 12px; border-radius: 4px;"></textarea>
                 </div>
 
+                <div style="margin-bottom: 10px; background: #fffbeb; border: 1px solid #fde68a; border-right: 3px solid #d97706; border-radius: 6px; padding: 8px;">
+                    <label for="pharmacy_quick_focus_pillars" style="font-size: 11.5px; font-weight: bold; display: block; margin-bottom: 4px; color: #92400e;">🎯 محورهای تمرکز محتوا (اختیاری):</label>
+                    <textarea id="pharmacy_quick_focus_pillars" rows="3" placeholder="مثال:&#10;۱. تقویت مو (بیوتین، زینک...)&#10;۲. سلامت پوست (کلاژن، هیالورونیک...)&#10;۳. استحکام ناخن&#10;۴. راهنمای خرید و مصرف" style="width: 100%; font-size: 11.5px; border-radius: 4px;"></textarea>
+                </div>
+
                 <button type="button" class="button button-primary pharmacy-quick-btn" id="btn-quick-fill-all-product" data-post-id="<?php echo esc_attr($post->ID); ?>" style="width: 100%; margin-bottom: 8px; text-align: center; background: #00a389; border-color: #008f77;">
                     <span class="dashicons dashicons-superhero" style="vertical-align: middle;"></span> تولید یکجای همه بخش‌ها (توضیحات + ویژگی‌ها + رنک‌مث)
                 </button>

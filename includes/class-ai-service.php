@@ -24,6 +24,7 @@ class Pharmacy_EEAT_AI_Service {
         $secondary_keywords     = isset($params['secondary_keywords']) ? sanitize_textarea_field($params['secondary_keywords']) : '';
         $commercial_keywords    = isset($params['commercial_keywords']) ? sanitize_textarea_field($params['commercial_keywords']) : '';
         $informational_keywords = isset($params['informational_keywords']) ? sanitize_textarea_field($params['informational_keywords']) : '';
+        $focus_pillars          = isset($params['focus_pillars']) ? sanitize_textarea_field($params['focus_pillars']) : '';
         $word_count      = isset($params['word_count']) ? intval($params['word_count']) : 1500;
         $raw_tone        = $params['tone'] ?? 'medical_consultant';
         $tone            = is_array($raw_tone) ? array_map('sanitize_text_field', $raw_tone) : sanitize_text_field($raw_tone);
@@ -62,7 +63,7 @@ class Pharmacy_EEAT_AI_Service {
         }
 
         $system_instruction = self::build_system_prompt($content_type, $tone, $brand_pov, $reading_level, $seo_strategy, $brand_image_strategy, $ground_truth, $product_image_b64, $reviewer_name, $reviewer_code, $disclaimer_txt, $secondary_keywords, $commercial_keywords, $informational_keywords);
-        $user_prompt        = self::build_user_prompt($content_type, $mode, $topic, $focus_keyword, $secondary_keywords, $word_count, $target_audience, $tone, $seo_strategy, $brand_image_strategy, $ground_truth, $product_image_b64, $fetched_sources_text, $clean_urls, $commercial_keywords, $informational_keywords);
+        $user_prompt        = self::build_user_prompt($content_type, $mode, $topic, $focus_keyword, $secondary_keywords, $word_count, $target_audience, $tone, $seo_strategy, $brand_image_strategy, $ground_truth, $product_image_b64, $fetched_sources_text, $clean_urls, $commercial_keywords, $informational_keywords, $focus_pillars);
 
         $max_tokens = 4200;
         if ($word_count <= 600) {
@@ -93,6 +94,7 @@ class Pharmacy_EEAT_AI_Service {
         $secondary_keywords     = isset($params['secondary_keywords']) ? sanitize_textarea_field($params['secondary_keywords']) : '';
         $commercial_keywords    = isset($params['commercial_keywords']) ? sanitize_textarea_field($params['commercial_keywords']) : '';
         $informational_keywords = isset($params['informational_keywords']) ? sanitize_textarea_field($params['informational_keywords']) : '';
+        $focus_pillars          = isset($params['focus_pillars']) ? sanitize_textarea_field($params['focus_pillars']) : '';
         $word_count             = isset($params['word_count']) ? intval($params['word_count']) : 1200;
         $raw_tone               = isset($params['tone']) ? $params['tone'] : 'medical_consultant';
         $tone                   = is_array($raw_tone) ? array_map('sanitize_text_field', $raw_tone) : sanitize_text_field($raw_tone);
@@ -110,7 +112,7 @@ class Pharmacy_EEAT_AI_Service {
         $fetched_sources_text = ($mode === 'translate' && !empty($source_text)) ? $source_text : '';
 
         $system_instruction = self::build_system_prompt($content_type, $tone, $brand_pov, $reading_level, $seo_strategy, $brand_image_strategy, $ground_truth, '', $reviewer_name, $reviewer_code, $disclaimer_txt, $secondary_keywords, $commercial_keywords, $informational_keywords);
-        $user_prompt        = self::build_user_prompt($content_type, $mode, $topic, $focus_keyword, $secondary_keywords, $word_count, $target_audience, $tone, $seo_strategy, $brand_image_strategy, $ground_truth, '', $fetched_sources_text, array(), $commercial_keywords, $informational_keywords);
+        $user_prompt        = self::build_user_prompt($content_type, $mode, $topic, $focus_keyword, $secondary_keywords, $word_count, $target_audience, $tone, $seo_strategy, $brand_image_strategy, $ground_truth, '', $fetched_sources_text, array(), $commercial_keywords, $informational_keywords, $focus_pillars);
 
         $format_note = "\n\nنکته بسیار مهم برای خروجی در چت:\nکل خروجی JSON را حتماً داخل یک بلوک کد ```json قرار بده تا دکمه کپی داشته باشد. مقدار فیلد \"content\" حتماً باید دارای تگ‌های کامل و استاندارد HTML (شامل <h2>، <h3>، <p>، <ul>، <li> و <table> برای جدول ترکیبات) باشد و هیچ‌وقت به صورت متن ساده بدون تگ نوشته نشود.";
 
@@ -572,7 +574,7 @@ class Pharmacy_EEAT_AI_Service {
 }";
     }
 
-    private static function build_user_prompt($content_type, $mode, $topic, $focus_keyword, $secondary_keywords, $word_count, $target_audience, $tone, $seo_strategy, $brand_image_strategy, $ground_truth, $product_image_b64, $sources_text, $clean_urls, $commercial_keywords = '', $informational_keywords = '') {
+    private static function build_user_prompt($content_type, $mode, $topic, $focus_keyword, $secondary_keywords, $word_count, $target_audience, $tone, $seo_strategy, $brand_image_strategy, $ground_truth, $product_image_b64, $sources_text, $clean_urls, $commercial_keywords = '', $informational_keywords = '', $focus_pillars = '') {
         $prompt = "لطفاً با توجه به استراتژی‌های مدرن تعیین‌شده، محتوای تخصصی زیر را تدوین کرده و در قالب شیء JSON خواسته شده تحویل دهید:\n\n";
         $prompt .= "- نوع سند: " . $content_type . "\n";
         $prompt .= "- موضوع / نام دارو یا محصول: " . ($topic ? $topic : 'بر اساس منابع ورودی') . "\n";
@@ -587,6 +589,9 @@ class Pharmacy_EEAT_AI_Service {
         }
         if (!empty($informational_keywords)) {
             $prompt .= "- کلمات کلیدی اطلاعاتی (Informational Keywords — نیت آموزشی و تصمیم‌گیری):\n" . $informational_keywords . "\n(نکته سئویی: لازم نیست همه این عبارت‌ها عیناً تکرار شوند؛ بلکه باید در بخش‌های کاربرد اصلی، خواص، طریقه مصرف، دوره مصرف، عوارض و سؤالات متداول، پاسخ دقیق و کاربردی به نیت جستجوی هر موضوع بدهید.)\n";
+        }
+        if (!empty($focus_pillars)) {
+            $prompt .= "\n*** 🎯 محورهای اختصاصی تمرکز محتوا برای این محصول (الزام اولویت اول و ساختاردهی هدفمند) ***:\n" . $focus_pillars . "\n(دستور اکید: محتوای این محصول باید دقیقاً حول این محورهای مشخص‌شده سازمان‌دهی شود و هر محور را با تیتر واضح، توضیحات علمی دقیق و محتاطانه بدون ادعای درمانی غیرمجاز، و ارزش کاربردی برای تصمیم خریدار پوشش دهد.)\n\n";
         }
         $prompt .= "- استراتژی محتوا: " . $seo_strategy . "\n";
         $prompt .= "- استراتژی تصویر برند و تمایز رقابتی: " . $brand_image_strategy . "\n";
