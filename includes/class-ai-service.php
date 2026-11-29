@@ -440,12 +440,14 @@ class Pharmacy_EEAT_AI_Service {
                 array('role' => 'system', 'content' => $system_instruction),
                 array('role' => 'user', 'content' => $user_content),
             ),
-            'response_format' => array('type' => 'json_object'),
-            'temperature'     => floatval($temperature),
-            'max_tokens'      => intval($max_tokens),
+            'temperature' => floatval($temperature),
+            'max_tokens'  => intval($max_tokens),
         );
+        if (strpos($model, ':free') === false && $model !== 'openrouter/free') {
+            $body_data['response_format'] = array('type' => 'json_object');
+        }
 
-        $max_retries = 3;
+        $max_retries = 4;
         $last_error  = '';
 
         for ($attempt = 1; $attempt <= $max_retries; $attempt++) {
@@ -481,11 +483,35 @@ class Pharmacy_EEAT_AI_Service {
             if ($code !== 200) {
                 $err_msg = isset($data['error']['message']) ? $data['error']['message'] : self::format_http_error($code, $body);
 
-                // Auto-recover if OpenRouter complains about affordable tokens vs requested max_tokens
-                if (preg_match('/can only afford (\d+)/i', $err_msg, $matches)) {
-                    $affordable = intval($matches[1]);
-                    if ($affordable >= 1000 && $body_data['max_tokens'] > $affordable) {
-                        $body_data['max_tokens'] = max(1000, $affordable - 100);
+                // Auto-recover if OpenRouter rejects response_format on certain models
+                if (isset($body_data['response_format']) && stripos($err_msg, 'response_format') !== false) {
+                    unset($body_data['response_format']);
+                    sleep(1);
+                    continue;
+                }
+
+                // Auto-recover if OpenRouter complains about credits or max_tokens (402)
+                $is_credit_error = ($code === 402 || preg_match('/can only afford|exceeds your available credits|lower max_tokens/i', $err_msg));
+                if ($is_credit_error && $attempt < $max_retries) {
+                    if (preg_match('/can only afford (\d+)/i', $err_msg, $matches)) {
+                        $affordable = intval($matches[1]);
+                        if ($affordable >= 800 && $body_data['max_tokens'] > $affordable) {
+                            $body_data['max_tokens'] = max(800, $affordable - 100);
+                            sleep(1);
+                            continue;
+                        }
+                    }
+
+                    if ($body_data['max_tokens'] > 1600) {
+                        $body_data['max_tokens'] = max(1200, intval($body_data['max_tokens'] / 2));
+                        sleep(1);
+                        continue;
+                    }
+
+                    if ($body_data['model'] !== 'openrouter/free') {
+                        $body_data['model'] = 'openrouter/free';
+                        $body_data['max_tokens'] = 2500;
+                        unset($body_data['response_format']);
                         sleep(1);
                         continue;
                     }
