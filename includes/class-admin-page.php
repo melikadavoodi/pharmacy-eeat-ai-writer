@@ -341,14 +341,18 @@ class Pharmacy_EEAT_Admin_Page {
                                             </label>
                                             <small style="color: #7e22ce;">می‌توانید مدل‌های مختلف (جمینای پرو، کلود، جی‌پی‌تی ۴) را تست و با هم مقایسه کنید</small>
                                         </div>
+                                        <?php $saved_studio_model = get_option('pharmacy_ai_model', 'google/gemini-2.5-flash'); ?>
                                         <select id="pharmacy_ai_model_selector" name="ai_model" style="width: 100%; font-weight: 500;">
-                                            <option value="google/gemini-2.5-flash" selected>⚡ گوگل جمینای ۲.۵ فلش (سریع، بسیار ارزان و پایدار - پیش‌فرض)</option>
-                                            <option value="google/gemini-2.5-pro">🧠 گوگل جمینای ۲.۵ پرو (پرچمدار جدید گوگل، استدلال عمیق و بالینی)</option>
-                                            <option value="google/gemini-2.5-flash-lite">🚀 گوگل جمینای ۲.۵ فلش لایت (فوق‌العاده کم‌هزینه و پرسرعت)</option>
-                                            <option value="anthropic/claude-sonnet-4.5">🖋️ آنتروپیک کلود ۴.۵ سونات (برترین قلم ادبی و فاخرترین لحن انسانی)</option>
-                                            <option value="openai/gpt-4o-mini">🌐 اوپن‌ای‌آی GPT-4o Mini (بسیار سبک، ارزان و هوشمند)</option>
-                                            <option value="openai/gpt-4o">💎 اوپن‌ای‌آی GPT-4o (جامع، رسمی و قدرتمند)</option>
-                                            <option value="openrouter/free">🎁 سیستم هوشمند مدل‌های کاملاً رایگان (هزینه ۰ دلار - بدون نیاز به شارژ)</option>
+                                            <option value="google/gemini-2.5-flash" <?php selected($saved_studio_model, 'google/gemini-2.5-flash'); ?>>⚡ گوگل جمینای ۲.۵ فلش (سریع، بسیار ارزان و پایدار)</option>
+                                            <option value="google/gemini-2.5-flash-lite" <?php selected($saved_studio_model, 'google/gemini-2.5-flash-lite'); ?>>🚀 گوگل جمینای ۲.۵ فلش لایت (فوق‌العاده کم‌هزینه و پرسرعت)</option>
+                                            <option value="google/gemini-2.5-pro" <?php selected($saved_studio_model, 'google/gemini-2.5-pro'); ?>>🧠 گوگل جمینای ۲.۵ پرو (استدلال عمیق و بالینی)</option>
+                                            <option value="anthropic/claude-sonnet-4.5" <?php selected($saved_studio_model, 'anthropic/claude-sonnet-4.5'); ?>>🖋️ آنتروپیک کلود ۴.۵ سونات (برترین قلم ادبی و فاخرترین لحن)</option>
+                                            <option value="openai/gpt-4o-mini" <?php selected($saved_studio_model, 'openai/gpt-4o-mini'); ?>>🌐 اوپن‌ای‌آی GPT-4o Mini (سبک، ارزان و هوشمند)</option>
+                                            <option value="openai/gpt-4o" <?php selected($saved_studio_model, 'openai/gpt-4o'); ?>>💎 اوپن‌ای‌آی GPT-4o (جامع، رسمی و قدرتمند)</option>
+                                            <option value="deepseek/deepseek-chat-v3-0324" <?php selected($saved_studio_model, 'deepseek/deepseek-chat-v3-0324'); ?>>🔮 دیپ‌سیک V3 (بسیار ارزان و دقیق برای فارسی)</option>
+                                            <option value="openrouter/free" <?php selected($saved_studio_model, 'openrouter/free'); ?>>🎁 سیستم هوشمند مدل‌های رایگان اوپن‌روتر (هزینه ۰ دلار)</option>
+                                            <option value="meta-llama/llama-3.3-70b-instruct:free" <?php selected($saved_studio_model, 'meta-llama/llama-3.3-70b-instruct:free'); ?>>🦙 لاما ۳.۳ (70B) رایگان (رایگان و قدرتمند)</option>
+                                            <option value="google/gemma-3-27b-it:free" <?php selected($saved_studio_model, 'google/gemma-3-27b-it:free'); ?>>✨ گوگل جما ۳ (27B) رایگان (مناسب فارسی)</option>
                                             <option value="custom">⚙️ مدل سفارشی دلخواه (تایپ دستی نام مدل)...</option>
                                         </select>
                                         <div id="custom_model_input_wrap" style="display: none; margin-top: 8px;">
@@ -620,7 +624,11 @@ class Pharmacy_EEAT_Admin_Page {
         if (isset($_POST['pharmacy_ai_save_settings']) && check_admin_referer('pharmacy_ai_settings_action')) {
             update_option('pharmacy_ai_provider', sanitize_text_field($_POST['pharmacy_ai_provider']));
             update_option('pharmacy_ai_api_key', sanitize_text_field($_POST['pharmacy_ai_api_key']));
-            update_option('pharmacy_ai_model', sanitize_text_field($_POST['pharmacy_ai_model']));
+            $posted_model = sanitize_text_field($_POST['pharmacy_ai_model_select'] ?? ($_POST['pharmacy_ai_model'] ?? 'google/gemini-2.5-flash'));
+            if ($posted_model === 'custom' && !empty($_POST['pharmacy_ai_model_custom'])) {
+                $posted_model = sanitize_text_field($_POST['pharmacy_ai_model_custom']);
+            }
+            update_option('pharmacy_ai_model', $posted_model);
             update_option('pharmacy_ai_api_proxy', esc_url_raw(trim($_POST['pharmacy_ai_api_proxy'])));
             update_option('pharmacy_ai_reviewer_name', sanitize_text_field($_POST['pharmacy_ai_reviewer_name']));
             update_option('pharmacy_ai_reviewer_code', sanitize_text_field($_POST['pharmacy_ai_reviewer_code']));
@@ -669,10 +677,33 @@ class Pharmacy_EEAT_Admin_Page {
                             </td>
                         </tr>
                         <tr>
-                            <th scope="row"><label for="pharmacy_ai_model">مدل هوش مصنوعی:</label></th>
+                            <th scope="row"><label for="pharmacy_ai_model_select">مدل هوش مصنوعی:</label></th>
                             <td>
-                                <input type="text" name="pharmacy_ai_model" id="pharmacy_ai_model" value="<?php echo esc_attr($model); ?>" class="regular-text" dir="ltr">
-                                <p class="description">برای اوپن‌روتر: <code>google/gemini-2.5-flash</code> یا <code>google/gemini-2.5-flash-lite</code> | برای جمینای کلادفلر: <code>gemini-1.5-flash</code></p>
+                                <?php
+                                $preset_models = array(
+                                    'google/gemini-2.5-flash'                 => '⚡ گوگل جمینای ۲.۵ فلش (سریع، ارزان و پایدار)',
+                                    'google/gemini-2.5-flash-lite'            => '🚀 گوگل جمینای ۲.۵ فلش لایت (فوق‌العاده کم‌هزینه)',
+                                    'google/gemini-2.5-pro'                   => '🧠 گوگل جمینای ۲.۵ پرو (استدلال عمیق و بالینی)',
+                                    'anthropic/claude-sonnet-4.5'             => '🖋️ آنتروپیک کلود ۴.۵ سونات (بهترین قلم فارسی)',
+                                    'openai/gpt-4o-mini'                      => '🌐 اوپن‌ای‌آی GPT-4o Mini (سبک و ارزان)',
+                                    'openai/gpt-4o'                           => '💎 اوپن‌ای‌آی GPT-4o (رسمی و قدرتمند)',
+                                    'deepseek/deepseek-chat-v3-0324'          => '🔮 دیپ‌سیک V3 (بسیار ارزان و دقیق)',
+                                    'openrouter/free'                         => '🎁 سیستم هوشمند مدل‌های رایگان اوپن‌روتر (هزینه ۰ دلار)',
+                                    'meta-llama/llama-3.3-70b-instruct:free'  => '🦙 لاما ۳.۳ (70B) رایگان',
+                                    'google/gemma-3-27b-it:free'              => '✨ گوگل جما ۳ (27B) رایگان',
+                                );
+                                $is_custom_model = !array_key_exists($model, $preset_models);
+                                ?>
+                                <select name="pharmacy_ai_model_select" id="pharmacy_ai_model_select" class="regular-text" style="min-width: 340px;" onchange="document.getElementById('pharmacy_ai_model_custom_wrap').style.display = (this.value === 'custom') ? 'block' : 'none';">
+                                    <?php foreach ($preset_models as $m_val => $m_label) : ?>
+                                        <option value="<?php echo esc_attr($m_val); ?>" <?php selected(!$is_custom_model && $model === $m_val); ?>><?php echo esc_html($m_label); ?></option>
+                                    <?php endforeach; ?>
+                                    <option value="custom" <?php selected($is_custom_model); ?>>⚙️ مدل سفارشی دلخواه (تایپ نام مدل)...</option>
+                                </select>
+                                <div id="pharmacy_ai_model_custom_wrap" style="margin-top: 8px; <?php echo $is_custom_model ? '' : 'display:none;'; ?>">
+                                    <input type="text" name="pharmacy_ai_model_custom" id="pharmacy_ai_model_custom" value="<?php echo esc_attr($model); ?>" class="regular-text" dir="ltr" placeholder="مثلاً: google/gemini-2.5-flash یا gemini-1.5-flash">
+                                </div>
+                                <p class="description">این مدل به‌عنوان مدل پیش‌فرض در بخش <strong>تولید سریع محصولات ووکامرس</strong> و رنک‌مث استفاده می‌شود. اگر اعتبار حساب اوپن‌روتر تمام شده، یکی از گزینه‌های <strong>رایگان</strong> را انتخاب کنید.</p>
                             </td>
                         </tr>
                         <tr id="row_api_proxy">
