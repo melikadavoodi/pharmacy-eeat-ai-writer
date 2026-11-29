@@ -112,25 +112,25 @@ class Pharmacy_EEAT_AI_Service {
         $system_instruction = self::build_system_prompt($content_type, $tone, $brand_pov, $reading_level, $seo_strategy, $brand_image_strategy, $ground_truth, '', $reviewer_name, $reviewer_code, $disclaimer_txt, $secondary_keywords, $commercial_keywords, $informational_keywords);
         $user_prompt        = self::build_user_prompt($content_type, $mode, $topic, $focus_keyword, $secondary_keywords, $word_count, $target_audience, $tone, $seo_strategy, $brand_image_strategy, $ground_truth, '', $fetched_sources_text, array(), $commercial_keywords, $informational_keywords);
 
-        return $system_instruction . "\n\n====================\nدستورالعمل اجرا:\n" . $user_prompt;
+        $format_note = "\n\nنکته بسیار مهم برای خروجی در چت:\nکل خروجی JSON را حتماً داخل یک بلوک کد ```json قرار بده تا دکمه کپی داشته باشد. مقدار فیلد \"content\" حتماً باید دارای تگ‌های کامل و استاندارد HTML (شامل <h2>، <h3>، <p>، <ul>، <li> و <table> برای جدول ترکیبات) باشد و هیچ‌وقت به صورت متن ساده بدون تگ نوشته نشود.";
+
+        return $system_instruction . "\n\n====================\nدستورالعمل اجرا:\n" . $user_prompt . $format_note;
     }
 
     public static function parse_manual_output($raw_text, $fallback_title = '') {
         $parsed = self::parse_json_result($raw_text);
         if (!is_wp_error($parsed) && is_array($parsed) && !empty($parsed['content'])) {
+            $parsed['content'] = self::ensure_rich_html($parsed['content']);
             return $parsed;
         }
 
-        // If user pasted plain HTML or plain text from ChatGPT/Gemini instead of JSON, accept it gracefully
+        // If user pasted Markdown or plain HTML/text from ChatGPT/Gemini instead of JSON
         $trimmed = trim((string) $raw_text);
         if (empty($trimmed)) {
             return new WP_Error('empty_result', 'متنی برای تبدیل وارد نشده است.');
         }
 
-        $html_content = $trimmed;
-        if (strpos($trimmed, '<') === false) {
-            $html_content = wpautop(esc_html($trimmed));
-        }
+        $html_content = self::ensure_rich_html($trimmed);
 
         return array(
             'title'                   => $fallback_title,
@@ -141,6 +141,94 @@ class Pharmacy_EEAT_AI_Service {
             'excerpt'                 => mb_substr(wp_strip_all_tags($html_content), 0, 200),
             'content'                 => $html_content,
         );
+    }
+
+    private static function ensure_rich_html($text) {
+        $text = trim((string) $text);
+        if (preg_match('/<(h[1-6]|p|table|ul|ol|div)\b/i', $text)) {
+            return $text;
+        }
+
+        // Convert Markdown headings, bold, lists, and pipe tables into clean HTML
+        $lines = preg_split("/\r\n|\n|\r/", $text);
+        $out = array();
+        $in_list = false;
+        $in_table = false;
+        $table_header_done = false;
+
+        foreach ($lines as $line) {
+            $trim = trim($line);
+
+            if ($trim === '') {
+                if ($in_list) { $out[] = '</ul>'; $in_list = false; }
+                if ($in_table) { $out[] = '</tbody></table>'; $in_table = false; $table_header_done = false; }
+                continue;
+            }
+
+            // Markdown table row
+            if (strpos($trim, '|') === 0 && substr_count($trim, '|') >= 2) {
+                if ($in_list) { $out[] = '</ul>'; $in_list = false; }
+                // Skip separator row like |---|---|
+                if (preg_match('/^\|[\s\-:|]+\|$/', $trim)) {
+                    continue;
+                }
+                $cells = array_map('trim', explode('|', trim($trim, '|')));
+                if (!$in_table) {
+                    $out[] = '<table class="pharmacy-ingredients-table" style="width:100%;border-collapse:collapse;margin:16px 0;"><thead><tr>';
+                    foreach ($cells as $c) {
+                        $out[] = '<th style="border:1px solid #cbd5e1;padding:8px;background:#f1f5f9;">' . esc_html($c) . '</th>';
+                    }
+                    $out[] = '</tr></thead><tbody>';
+                    $in_table = true;
+                    $table_header_done = true;
+                } else {
+                    $out[] = '<tr>';
+                    foreach ($cells as $c) {
+                        $out[] = '<td style="border:1px solid #cbd5e1;padding:8px;">' . esc_html($c) . '</td>';
+                    }
+                    $out[] = '</tr>';
+                }
+                continue;
+            }
+
+            if ($in_table) {
+                $out[] = '</tbody></table>';
+                $in_table = false;
+                $table_header_done = false;
+            }
+
+            // Headings
+            if (preg_match('/^(#{1,4})\s+(.+)$/', $trim, $m)) {
+                if ($in_list) { $out[] = '</ul>'; $in_list = false; }
+                $lvl = min(4, max(2, strlen($m[1])));
+                $out[] = "<h{$lvl}>" . preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $m[2]) . "</h{$lvl}>";
+                continue;
+            }
+
+            // Bullet lists
+            if (preg_match('/^[-*•]\s+(.+)$/', $trim, $m)) {
+                if (!$in_list) {
+                    $out[] = '<ul>';
+                    $in_list = true;
+                }
+                $item = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $m[1]);
+                $out[] = '<li>' . $item . '</li>';
+                continue;
+            }
+
+            if ($in_list) {
+                $out[] = '</ul>';
+                $in_list = false;
+            }
+
+            $para = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $trim);
+            $out[] = '<p>' . $para . '</p>';
+        }
+
+        if ($in_list) { $out[] = '</ul>'; }
+        if ($in_table) { $out[] = '</tbody></table>'; }
+
+        return implode("\n", $out);
     }
 
     public static function chat_message($messages) {
