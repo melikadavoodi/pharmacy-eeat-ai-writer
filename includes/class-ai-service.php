@@ -84,7 +84,7 @@ class Pharmacy_EEAT_AI_Service {
     public static function chat_message($messages) {
         $api_provider = get_option('pharmacy_ai_provider', 'openrouter');
         $api_key      = get_option('pharmacy_ai_api_key', '');
-        $model        = !empty($params['model']) ? sanitize_text_field($params['model']) : get_option('pharmacy_ai_model', 'google/gemini-2.5-flash');
+        $model        = get_option('pharmacy_ai_model', 'google/gemini-2.5-flash');
         $proxy_base   = get_option('pharmacy_ai_api_proxy', '');
 
         if (empty($api_key)) {
@@ -455,6 +455,7 @@ class Pharmacy_EEAT_AI_Service {
                     'Authorization' => 'Bearer ' . $api_key,
                     'HTTP-Referer'  => 'https://drdarabipharmacy.com',
                     'X-Title'       => 'Dr Darabi Pharmacy AI Writer Pro',
+                    'User-Agent'    => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
                     'Connection'    => 'close',
                     'Accept'        => 'application/json',
                 ),
@@ -478,7 +479,7 @@ class Pharmacy_EEAT_AI_Service {
             $data = json_decode($body, true);
 
             if ($code !== 200) {
-                $err_msg = isset($data['error']['message']) ? $data['error']['message'] : "کد وضعیت HTTP: {$code}";
+                $err_msg = isset($data['error']['message']) ? $data['error']['message'] : self::format_http_error($code, $body);
 
                 // Auto-recover if OpenRouter complains about affordable tokens vs requested max_tokens
                 if (preg_match('/can only afford (\d+)/i', $err_msg, $matches)) {
@@ -528,6 +529,7 @@ class Pharmacy_EEAT_AI_Service {
                     'Authorization' => 'Bearer ' . $api_key,
                     'HTTP-Referer'  => 'https://drdarabipharmacy.com',
                     'X-Title'       => 'Dr Darabi Pharmacy AI Chat',
+                    'User-Agent'    => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
                     'Connection'    => 'close',
                     'Accept'        => 'application/json',
                 ),
@@ -546,11 +548,13 @@ class Pharmacy_EEAT_AI_Service {
                 return new WP_Error('api_error', 'خطا در چت پس از چند تلاش: ' . $last_error);
             }
 
+            $code = wp_remote_retrieve_response_code($response);
             $body = wp_remote_retrieve_body($response);
             $data = json_decode($body, true);
 
-            if (isset($data['error'])) {
-                return new WP_Error('openrouter_error', $data['error']['message'] ?? 'خطای ناشناخته');
+            if ($code !== 200 || isset($data['error'])) {
+                $err_msg = isset($data['error']['message']) ? $data['error']['message'] : self::format_http_error($code, $body);
+                return new WP_Error('openrouter_error', $err_msg);
             }
 
             $reply = $data['choices'][0]['message']['content'] ?? '';
@@ -558,6 +562,21 @@ class Pharmacy_EEAT_AI_Service {
         }
 
         return new WP_Error('api_error', 'خطا در ارتباط با اوپن‌روتر: ' . $last_error);
+    }
+
+    private static function format_http_error($code, $body) {
+        $snippet = trim(preg_replace('/\s+/', ' ', wp_strip_all_tags((string) $body)));
+        if (mb_strlen($snippet) > 160) {
+            $snippet = mb_substr($snippet, 0, 160) . '...';
+        }
+        $msg = "کد وضعیت HTTP: {$code}";
+        if (!empty($snippet)) {
+            $msg .= " ({$snippet})";
+        }
+        if (intval($code) === 403) {
+            $msg .= ' — احتمالاً درخواست توسط کلادفلر یا تحریم آی‌پی هاست مسدود شده است؛ استفاده از پروکسی ورکر کلادفلر در تنظیمات افزونه پیشنهاد می‌شود.';
+        }
+        return $msg;
     }
 
     private static function call_gemini($api_key, $model, $system_instruction, $user_prompt, $proxy_base = '', $product_image_b64 = '', $temperature = 0.7, $max_tokens = 4000) {
